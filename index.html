@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Марсианская станция: Выживание</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0e1a;
+            color: #c8d8ff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            touch-action: manipulation;
+        }
+        #game {
+            background: linear-gradient(145deg, #141c2e, #0f1627);
+            border: 2px solid #2a3a60;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 750px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1 {
+            color: #7aa3ff;
+            font-size: 22px;
+            text-shadow: 0 0 20px rgba(74, 122, 255, 0.3);
+        }
+        .subtitle {
+            color: #4a5a7a;
+            font-size: 11px;
+            margin-bottom: 10px;
+        }
+        #stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            gap: 4px;
+            background: #0a0e1a;
+            border-radius: 10px;
+            padding: 8px 10px;
+            border: 1px solid #1a2a4a;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+        #stats .val {
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .val.oxy { color: #6aff8a; }
+        .val.gas { color: #ff6a6a; }
+        .val.skill { color: #ffcc44; }
+        .val.day { color: #7aa3ff; }
+        .val.food { color: #ffaa44; }
+        .val.water { color: #44aaff; }
+        .val.morale { color: #ff66cc; }
+        
+        #scene {
+            background: #0a0e1a;
+            border-radius: 14px;
+            padding: 14px;
+            min-height: 180px;
+            border-left: 4px solid #4a7aff;
+            margin-bottom: 10px;
+            line-height: 1.6;
+            font-size: 13px;
+        }
+        #scene.danger { border-left-color: #ff3f3f; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100% { border-left-color: #ff3f3f; } 50% { border-left-color: #ff8a8a; } }
+        #scene .title { color: #ffcc44; font-weight: bold; font-size: 16px; }
+        #scene .event { color: #ff8a8a; font-style: italic; }
+        #scene .success { color: #6aff8a; }
+        #scene .info { color: #7aa3ff; }
+        #scene .highlight { color: #ffcc44; font-weight: bold; }
+        
+        #buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+        .btn {
+            background: #1f2a4a;
+            border: 1px solid #3a4a7a;
+            color: #c8d8ff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+            font-family: inherit;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+        .btn:hover:not(:disabled) { background: #2a3a6a; border-color: #6a8aff; transform: translateX(3px); }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn .badge {
+            display: inline-block;
+            background: #2a3550;
+            padding: 0 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            margin-right: 5px;
+            color: #7a8bb5;
+        }
+        
+        #inventory {
+            background: #0a0e1a;
+            border: 1px solid #1a2a4a;
+            border-radius: 8px;
+            padding: 6px 10px;
+            margin-top: 8px;
+            font-size: 12px;
+            display: none;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+        #inventory .item {
+            background: #1a2340;
+            padding: 2px 8px;
+            border-radius: 12px;
+            border: 1px solid #3a4a6a;
+            font-size: 11px;
+        }
+        
+        #restart {
+            background: #2a1a3a;
+            border: 1px solid #5a3a7a;
+            color: #d4bfff;
+            padding: 10px;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 8px;
+            display: none;
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+        #restart:active { transform: scale(0.98); }
+        #restart:hover { background: #3a2a5a; border-color: #8a5aaa; }
+        
+        .log {
+            color: #4a5a7a;
+            font-size: 10px;
+            border-top: 1px solid #1a2a4a;
+            padding-top: 8px;
+            margin-top: 8px;
+            max-height: 40px;
+            overflow-y: auto;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: #1a2340;
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6aff8a, #ffcc44, #ff6a6a);
+            transition: width 0.5s;
+            border-radius: 3px;
+        }
+        #installBtn {
+            background: #1a3a2a;
+            border: 1px solid #3a7a5a;
+            color: #8affaa;
+            padding: 10px;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 8px;
+            display: none;
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+        #installBtn:active { transform: scale(0.98); }
+        #installBtn:hover { background: #2a4a3a; border-color: #5aaa7a; }
+        
+        @media (max-width: 480px) {
+            #game { padding: 14px; }
+            h1 { font-size: 18px; }
+            #stats { font-size: 10px; padding: 6px 8px; }
+            #stats .val { font-size: 12px; }
+            #scene { padding: 12px; font-size: 12px; min-height: 150px; }
+            .btn { padding: 8px 12px; font-size: 12px; }
+        }
+        @media (min-width: 768px) {
+            #game { padding: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game">
+    <h1>🚀 Станция «Олимп»</h1>
+    <div class="subtitle">▼ Режим: Долгая выживание (30+ дней) ▼</div>
+    
+    <div id="stats">
+        <div>⏳ Кисл: <span class="val oxy" id="oxy">50</span></div>
+        <div>🧪 Газ: <span class="val gas" id="gas">0</span>%</div>
+        <div>🍖 Еда: <span class="val food" id="food">100</span></div>
+        <div>💧 Вода: <span class="val water" id="water">100</span></div>
+        <div>❤️ Мораль: <span class="val morale" id="morale">100</span></div>
+        <div>🛠 Инж: <span class="val skill" id="eng">1</span></div>
+        <div>💊 Мед: <span class="val skill" id="med">1</span></div>
+        <div>📅 День: <span class="val day" id="day">1</span></div>
+    </div>
+
+    <div id="scene">
+        <div id="text">Загрузка...</div>
+        <div id="buttons"></div>
+        <div id="inventory"></div>
+        <div class="progress-bar"><div class="progress-fill" id="gasFill" style="width:0%"></div></div>
+    </div>
+
+    <button id="installBtn">📲 Установить приложение</button>
+    <button id="restart">🔄 Начать новую игру</button>
+    <div class="log" id="log"></div>
+</div>
+
+<script>
+// ============================================================
+//              МАРСИАНСКАЯ СТАНЦИЯ: PWA ВЕРСИЯ
+// ============================================================
+
+// ===== PWA УСТАНОВКА =====
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBtn').style.display = 'block';
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const result = await deferredPrompt.userChoice;
+        if (result.outcome === 'accepted') {
+            document.getElementById('installBtn').style.display = 'none';
+            addLog('✅ Приложение установлено!');
+        }
+        deferredPrompt = null;
+    }
+});
+
+// Регистрация Service Worker
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+        .then(() => console.log('SW registered'))
+        .catch(() => console.log('SW registration failed'));
+}
+
+// ===== СОСТОЯНИЕ =====
+let state = {
+    oxygen: 50,
+    gas: 0,
+    food: 100,
+    water: 100,
+    morale: 100,
+    day: 1,
+    skills: { engineering: 1, medicine: 1, charisma: 1 },
+    inventory: [],
+    flags: {
+        generatorFixed: false,
+        ventClosed: false,
+        leakFixed: false,
+        codeFound: false,
+        beaconActivated: false,
+        commsRestored: false,
+        powerRestored: false,
+        metSurvivor: false,
+        survivorJoined: false,
+        antidoteUsed: false,
+        gardenPlanted: false,
+        waterPurifier: false,
+        solarPanel: false,
+        signalBoost: false,
+        researchDone: 0,
+        baseDefense: false,
+        escapePodBuilt: false,
+        ratsKilled: 0,
+        achievements: []
+    },
+    gameOver: false,
+    turn: 0,
+    log: [],
+    eventCooldown: 0
+};
+
+// ===== DOM =====
+const textEl = document.getElementById('text');
+const buttonsEl = document.getElementById('buttons');
+const restartBtn = document.getElementById('restart');
+const oxyEl = document.getElementById('oxy');
+const gasEl = document.getElementById('gas');
+const foodEl = document.getElementById('food');
+const waterEl = document.getElementById('water');
+const moraleEl = document.getElementById('morale');
+const engEl = document.getElementById('eng');
+const medEl = document.getElementById('med');
+const dayEl = document.getElementById('day');
+const invEl = document.getElementById('inventory');
+const logEl = document.getElementById('log');
+const gasFill = document.getElementById('gasFill');
+
+function updateUI() {
+    oxyEl.textContent = Math.max(0, Math.round(state.oxygen));
+    gasEl.textContent = Math.min(100, Math.round(state.gas));
+    foodEl.textContent = Math.max(0, Math.round(state.food));
+    waterEl.textContent = Math.max(0, Math.round(state.water));
+    moraleEl.textContent = Math.max(0, Math.round(state.morale));
+    engEl.textContent = state.skills.engineering;
+    medEl.textContent = state.skills.medicine;
+    dayEl.textContent = state.day;
+    gasFill.style.width = Math.min(100, Math.round(state.gas)) + '%';
+    
+    if (state.inventory.length > 0) {
+        invEl.style.display = 'flex';
+        invEl.innerHTML = state.inventory.map(item => '<span class="item">' + item + '</span>').join('');
+    } else {
+        invEl.style.display = 'none';
+    }
+    
+    const scene = document.getElementById('scene');
+    if (state.gas > 60 || state.oxygen < 15 || state.food < 20 || state.water < 20 || state.morale < 30) {
+        scene.classList.add('danger');
+    } else {
+        scene.classList.remove('danger');
+    }
+}
+
+function addLog(msg) {
+    state.log.push('[' + state.day + '] ' + msg);
+    if (state.log.length > 12) state.log.shift();
+    logEl.innerHTML = state.log.join('<br>');
+}
+
+function addItem(item) {
+    if (!state.inventory.includes(item)) {
+        state.inventory.push(item);
+        updateUI();
+    }
+}
+
+function removeItem(item) {
+    const idx = state.inventory.indexOf(item);
+    if (idx > -1) {
+        state.inventory.splice(idx, 1);
+        updateUI();
+        return true;
+    }
+    return false;
+}
+
+function hasItem(item) {
+    return state.inventory.includes(item);
+}
+
+function gameOver(msg) {
+    if (state.gameOver) return;
+    state.gameOver = true;
+    textEl.innerHTML = '💀 <b style="color:#ff6a6a;font-size:20px;">' + msg + '</b>';
+    buttonsEl.innerHTML = '';
+    restartBtn.style.display = 'block';
+    addLog('💀 ' + msg);
+    updateUI();
+}
+
+function winGame(msg, type = '🏆') {
+    if (state.gameOver) return;
+    state.gameOver = true;
+    textEl.innerHTML = type + ' <b style="color:#6aff8a;font-size:20px;">' + msg + '</b>';
+    buttonsEl.innerHTML = '';
+    restartBtn.style.display = 'block';
+    addLog('🏆 ' + msg);
+    updateUI();
+}
+
+function checkAchievements() {
+    let achs = [];
+    if (state.day >= 10) achs.push('10 дней');
+    if (state.day >= 25) achs.push('25 дней');
+    if (state.day >= 50) achs.push('50 дней');
+    if (state.flags.gardenPlanted) achs.push('Огород');
+    if (state.flags.solarPanel) achs.push('Солнечные панели');
+    if (state.flags.waterPurifier) achs.push('Очиститель');
+    if (state.flags.beaconActivated) achs.push('Маяк');
+    if (state.flags.commsRestored) achs.push('Связь');
+    if (state.flags.escapePodBuilt) achs.push('Капсула');
+    if (state.flags.ratsKilled >= 5) achs.push('Охотник на крыс');
+    if (state.skills.engineering >= 5) achs.push('Мастер-инженер');
+    if (state.skills.medicine >= 5) achs.push('Доктор');
+    
+    let newAchs = achs.filter(a => !state.flags.achievements.includes(a));
+    if (newAchs.length > 0) {
+        state.flags.achievements = state.flags.achievements.concat(newAchs);
+        let msg = '🏅 Достижения: ' + newAchs.join(', ');
+        addLog(msg);
+        textEl.innerHTML += '<br><br><span class="success">🏅 ' + msg + '</span>';
+        state.morale = Math.min(100, state.morale + 5);
+    }
+}
+
+function randomEvent() {
+    if (state.gameOver || state.eventCooldown > 0) return;
+    
+    const events = [
+        { chance: 0.08, text: '⚡ Скачок напряжения!', effect: () => { state.gas += 3; addLog('Газ +3%'); } },
+        { chance: 0.07, text: '📦 Найден склад с припасами!', effect: () => { addItem('Консервы'); addItem('Вода'); state.food = Math.min(100, state.food + 15); state.water = Math.min(100, state.water + 15); addLog('Еда +15, вода +15'); } },
+        { chance: 0.06, text: '🔊 Вы слышите голос! Кто-то выжил!', effect: () => { if (!state.flags.metSurvivor) { state.flags.metSurvivor = true; addItem('Рация'); addLog('Встреча с выжившим!'); } } },
+        { chance: 0.09, text: '💨 Утечка газа усилилась!', effect: () => { if (!state.flags.leakFixed && !state.flags.generatorFixed) { state.gas += 5; addLog('Газ +5%'); } } },
+        { chance: 0.06, text: '🧬 Найден медицинский набор!', effect: () => { addItem('Аптечка'); state.skills.medicine = Math.min(5, state.skills.medicine + 1); addLog('Медицина +1'); } },
+        { chance: 0.05, text: '📡 Пойман сигнал с Земли!', effect: () => { if (!state.flags.commsRestored) { state.flags.commsRestored = true; addLog('Сигнал с Земли!'); } } },
+        { chance: 0.06, text: '🌱 Найдены семена!', effect: () => { if (!state.flags.gardenPlanted) { addItem('Семена'); addLog('Найдены семена!'); } } },
+        { chance: 0.06, text: '🔧 Найден набор инструментов!', effect: () => { addItem('Инструменты'); state.skills.engineering = Math.min(5, state.skills.engineering + 1); addLog('Инженерия +1'); } },
+        { chance: 0.05, text: '🐀 Крысы воруют еду!', effect: () => { if (state.flags.baseDefense) { addLog('Защита от крыс работает!'); } else { state.food -= 8; addLog('Крысы украли 8 еды!'); state.flags.ratsKilled = (state.flags.ratsKilled || 0) + 1; } } },
+        { chance: 0.04, text: '🎵 Вы нашли старый плеер!', effect: () => { state.morale = Math.min(100, state.morale + 15); addLog('Мораль +15!'); } },
+        { chance: 0.05, text: '💡 Загорелся аварийный свет!', effect: () => { state.oxygen += 3; addLog('Кислород +3'); } },
+        { chance: 0.04, text: '📦 Посылка с Земли!', effect: () => { addItem('Шоколад'); state.food += 10; state.morale += 10; addLog('Посылка! Еда +10, мораль +10'); } },
+        { chance: 0.05, text: '⚙️ Генератор гудит странно...', effect: () => { if (!state.flags.generatorFixed) { state.gas += 2; addLog('Газ +2%'); } } },
+        { chance: 0.04, text: '📻 Вы поймали старую радиопередачу!', effect: () => { state.morale += 10; addLog('Мораль +10'); } },
+        { chance: 0.03, text: '☄️ Метеоритный дождь!', effect: () => { state.gas += 4; state.oxygen -= 3; addLog('Метеориты! Газ +4%, кислород -3'); } },
+        { chance: 0.05, text: '🧠 Вы нашли старые научные данные!', effect: () => { state.skills.medicine = Math.min(5, state.skills.medicine + 1); state.skills.engineering = Math.min(5, state.skills.engineering + 1); addLog('Наука +1 к инж и мед'); } },
+        { chance: 0.04, text: '🍫 Найдена коробка шоколада!', effect: () => { state.morale = Math.min(100, state.morale + 20); addLog('Мораль +20'); } },
+        { chance: 0.05, text: '💨 Сильный ветер снаружи!', effect: () => { state.oxygen -= 2; addLog('Кислород -2'); } },
+        { chance: 0.04, text: '📸 Вы нашли камеру!', effect: () => { addItem('Камера'); state.morale += 5; addLog('Мораль +5'); } },
+        { chance: 0.03, text: '🚨 Пожарная тревога!', effect: () => { state.oxygen -= 5; state.gas += 3; addLog('Пожар! Кислород -5, газ +3'); } },
+    ];
+    
+    for (let e of events) {
+        if (Math.random() < e.chance) {
+            textEl.innerHTML += '<br><br><span class="event">⚡ ' + e.text + '</span>';
+            e.effect();
+            state.eventCooldown = 1;
+            checkAchievements();
+            updateUI();
+            break;
+        }
+    }
+}
+
+function advanceDay() {
+    if (state.gameOver) return;
+    state.day++;
+    state.turn++;
+    if (state.eventCooldown > 0) state.eventCooldown--;
+    
+    let oxygenCost = 2 + Math.floor(state.day / 10);
+    let foodCost = 2 + Math.floor(state.day / 12);
+    let waterCost = 2 + Math.floor(state.day / 12);
+    let moraleCost = 1 + Math.floor(state.day / 20);
+    
+    if (state.flags.gardenPlanted) foodCost = Math.max(0, foodCost - 2);
+    if (state.flags.waterPurifier) waterCost = Math.max(0, waterCost - 1);
+    if (state.flags.solarPanel) oxygenCost = Math.max(0, oxygenCost - 1);
+    
+    state.oxygen -= oxygenCost;
+    state.food -= foodCost;
+    state.water -= waterCost;
+    state.morale -= moraleCost;
+    
+    if (state.gas > 40) state.morale -= 1;
+    if (state.gas > 70) state.morale -= 2;
+    
+    if (state.oxygen <= 0) { state.oxygen = 0; updateUI(); gameOver('Кислород закончился на ' + state.day + ' день.'); return; }
+    if (state.food <= 0) { state.food = 0; updateUI(); gameOver('Голод на ' + state.day + ' день.'); return; }
+    if (state.water <= 0) { state.water = 0; updateUI(); gameOver('Жажда на ' + state.day + ' день.'); return; }
+    if (state.morale <= 0) { state.morale = 0; updateUI(); gameOver('Депрссия сломала вас на ' + state.day + ' день.'); return; }
+    
+    if (!state.flags.generatorFixed && !state.flags.leakFixed && !state.flags.ventClosed) {
+        state.gas += 1.2 + Math.floor(state.day / 20);
+    } else if (!state.flags.leakFixed && !state.flags.generatorFixed) {
+        state.gas += 0.3;
+    } else if (state.flags.generatorFixed || state.flags.leakFixed) {
+        state.gas = Math.max(0, state.gas - 0.3);
+    }
+    
+    if (state.gas >= 100) { state.gas = 100; updateUI(); gameOver('Газ заполнил станцию на ' + state.day + ' день.'); return; }
+    
+    if (state.flags.solarPanel) {
+        state.oxygen = Math.min(60, state.oxygen + 1);
+    }
+    
+    if (state.flags.gardenPlanted && state.day % 3 === 0) {
+        state.food = Math.min(100, state.food + 10);
+        addLog('Огород дал +10 еды');
+    }
+    
+    if (Math.random() < 0.40) {
+        randomEvent();
+    }
+    
+    checkAchievements();
+    
+    if (state.day >= 50 && state.flags.beaconActivated) {
+        winGame('Спасатели прибыли на ' + state.day + ' день! Вы выжили! 🚀', '🌟');
+        return;
+    }
+    if (state.day >= 40 && state.flags.commsRestored && state.flags.signalBoost) {
+        winGame('Земля прислала корабль на ' + state.day + ' день! 🌍', '🌟');
+        return;
+    }
+    if (state.day >= 60) {
+        winGame('Вы выжили ' + state.day + ' дней! Легенда! 🏅', '🌟');
+        return;
+    }
+    if (state.flags.escapePodBuilt && state.day >= 20) {
+        winGame('Вы улетели в спасательной капсуле на ' + state.day + ' день! 🛸', '🌟');
+        return;
+    }
+    
+    updateUI();
+    addLog('День ' + state.day + ': Кисл=' + Math.round(state.oxygen) + ', Газ=' + Math.round(state.gas) + '%, Еда=' + Math.round(state.food) + ', Вода=' + Math.round(state.water) + ', Мораль=' + Math.round(state.morale));
+}
+
+// ===== СЦЕНЫ =====
+
+function sceneStart() {
+    if (state.gameOver) return;
+    
+    let extra = '';
+    if (state.flags.metSurvivor && !state.flags.survivorJoined) extra += '<br><br><span class="info">👤 Выживший ждёт в медотсеке.</span>';
+    if (state.flags.gardenPlanted) extra += '<br><br><span class="success">🌱 Огород даёт еду!</span>';
+    if (state.flags.waterPurifier) extra += '<br><br><span class="success">💧 Очиститель воды работает!</span>';
+    if (state.flags.solarPanel) extra += '<br><br><span class="success">☀️ Солнечные панели дают кислород!</span>';
+    if (state.flags.escapePodBuilt) extra += '<br><br><span class="success">🛸 Капсула готова!</span>';
+    if (state.flags.achievements.length > 0) extra += '<br><br><span class="info">🏅 Достижений: ' + state.flags.achievements.length + '</span>';
+    
+    textEl.innerHTML = '<span class="title">▶ АНГАР</span><br><br>День <span class="info">' + state.day + '</span><br>Кислород: <span class="highlight">' + Math.round(state.oxygen) + '</span> | Газ: <span class="danger">' + Math.round(state.gas) + '%</span><br>Еда: <span class="highlight">' + Math.round(state.food) + '</span> | Вода: <span class="highlight">' + Math.round(state.water) + '</span> | Мораль: <span class="highlight">' + Math.round(state.morale) + '</span>' + extra;
+    
+    let btns = [
+        { label: '🛠 Технический отсек', action: sceneTech },
+        { label: '🧪 Научная лаборатория', action: sceneLab },
+        { label: '📡 Капитанский мостик', action: sceneBridge },
+        { label: '🏥 Медицинский отсек', action: sceneMed },
+        { label: '🌱 Садовый отсек', action: sceneGarden },
+        { label: '🏗️ Строительство', action: sceneBuild },
+        { label: '⏳ Пропустить день', action: function() {
+            textEl.innerHTML = '😴 Вы отдыхаете...';
+            buttonsEl.innerHTML = '';
+            addContinue('Продолжить', function() {
+                advanceDay();
+                sceneStart();
+            });
+        }}
+    ];
+    
+    if (state.flags.survivorJoined) {
+        btns.push({ label: '👥 Поговорить с выжившим', action: function() {
+            textEl.innerHTML = '👤 Выживший: «Я могу помочь!»<br><br><span class="success">+2 инженерия, +1 медицина!</span>';
+            state.skills.engineering = Math.min(5, state.skills.engineering + 2);
+            state.skills.medicine = Math.min(5, state.skills.medicine + 1);
+            state.flags.survivorJoined = true;
+            updateUI();
+            buttonsEl.innerHTML = '';
+            addContinue('Назад', sceneStart);
+        }});
+    }
+    
+    if (state.flags.escapePodBuilt) {
+        btns.push({ label: '🛸 Улететь в капсуле (победа!)', action: function() {
+            winGame('Вы улетели в спасательной капсуле на ' + state.day + ' день! 🛸', '🌟');
+        }});
+    }
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneTech() {
+    textEl.innerHTML = '<span class="title">🛠 ТЕХНИЧЕСКИЙ ОТСЕК</span><br><br>Генератор, вентиляция, инструменты.';
+    
+    let btns = [
+        { label: '🔧 Охладить генератор (инж 3+)', action: function() {
+            if (state.skills.engineering >= 3) {
+                if (!state.flags.generatorFixed) {
+                    state.flags.generatorFixed = true;
+                    state.gas = Math.max(0, state.gas - 15);
+                    state.skills.engineering = Math.min(5, state.skills.engineering + 1);
+                    textEl.innerHTML = '✅ Генератор охлаждён! Газ -15%<br><span class="success">Инженерия +1</span>';
+                    addLog('Генератор охлаждён');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneTech);
+                } else {
+                    textEl.innerHTML = 'Уже сделано.';
+                    addContinue('Назад', sceneTech);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 3+ (сейчас ' + state.skills.engineering + ')';
+                addContinue('Назад', sceneTech);
+            }
+        }},
+        { label: '📋 Перекрыть вентиляцию', action: function() {
+            if (!state.flags.ventClosed) {
+                state.flags.ventClosed = true;
+                textEl.innerHTML = '✅ Вентиляция перекрыта! Газ не растёт.';
+                addLog('Вентиляция перекрыта');
+                updateUI();
+                buttonsEl.innerHTML = '';
+                addContinue('Назад', sceneTech);
+            } else {
+                textEl.innerHTML = 'Уже перекрыто.';
+                addContinue('Назад', sceneTech);
+            }
+        }},
+        { label: '☀️ Солнечные панели (инж 3+)', action: function() {
+            if (state.skills.engineering >= 3) {
+                if (!state.flags.solarPanel) {
+                    state.flags.solarPanel = true;
+                    textEl.innerHTML = '☀️ Панели установлены!<br><span class="success">+1 кислород в день!</span>';
+                    addLog('Солнечные панели');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneTech);
+                } else {
+                    textEl.innerHTML = 'Уже есть.';
+                    addContinue('Назад', sceneTech);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 3+';
+                addContinue('Назад', sceneTech);
+            }
+        }},
+        { label: '📖 Изучить чертежи (+1 инж)', action: function() {
+            state.skills.engineering = Math.min(5, state.skills.engineering + 1);
+            textEl.innerHTML = '📖 Изучено!<br><span class="success">Инженерия +1</span>';
+            addLog('Инженерия +1');
+            updateUI();
+            buttonsEl.innerHTML = '';
+            addContinue('Назад', sceneTech);
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneLab() {
+    textEl.innerHTML = '<span class="title">🧪 НАУЧНАЯ ЛАБОРАТОРИЯ</span><br><br>Исследования, реактивы, данные.';
+    
+    let btns = [
+        { label: '🔩 Заделать трещину (инж 2+)', action: function() {
+            if (state.skills.engineering >= 2) {
+                if (!state.flags.leakFixed) {
+                    state.flags.leakFixed = true;
+                    state.gas = Math.max(0, state.gas - 20);
+                    state.skills.engineering = Math.min(5, state.skills.engineering + 1);
+                    textEl.innerHTML = '✅ Трещина заделана! Газ -20%<br><span class="success">Инженерия +1</span>';
+                    addLog('Трещина заделана');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneLab);
+                } else {
+                    textEl.innerHTML = 'Уже заделано.';
+                    addContinue('Назад', sceneLab);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 2+';
+                addContinue('Назад', sceneLab);
+            }
+        }},
+        { label: '📄 Взять код', action: function() {
+            if (!state.flags.codeFound) {
+                state.flags.codeFound = true;
+                addItem('Записка с кодом');
+                textEl.innerHTML = '📄 Взято!<br><span class="highlight">Код маяка: 2046</span>';
+                addLog('Код маяка найден');
+                updateUI();
+                buttonsEl.innerHTML = '';
+                addContinue('Назад', sceneLab);
+            } else {
+                textEl.innerHTML = 'Уже взято.';
+                addContinue('Назад', sceneLab);
+            }
+        }},
+        { label: '🧪 Исследовать газ (мед 3+)', action: function() {
+            if (state.skills.medicine >= 3) {
+                if (state.flags.researchDone < 3) {
+                    state.flags.researchDone++;
+                    state.skills.medicine = Math.min(5, state.skills.medicine + 1);
+                    textEl.innerHTML = '🧪 Исследование ' + state.flags.researchDone + '/3<br><span class="success">Медицина +1</span>';
+                    addLog('Исследован газ');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneLab);
+                } else {
+                    textEl.innerHTML = 'Исследования завершены!';
+                    addContinue('Назад', sceneLab);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна медицина 3+';
+                addContinue('Назад', sceneLab);
+            }
+        }},
+        { label: '🔬 Антидот (мед 2+)', action: function() {
+            if (state.skills.medicine >= 2) {
+                if (!state.flags.antidoteUsed) {
+                    state.flags.antidoteUsed = true;
+                    state.oxygen += 15;
+                    addItem('Антидот');
+                    state.skills.medicine = Math.min(5, state.skills.medicine + 1);
+                    textEl.innerHTML = '✅ Антидот создан!<br><span class="success">Кислород +15, медицина +1</span>';
+                    addLog('Создан антидот');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneLab);
+                } else {
+                    textEl.innerHTML = 'Уже создан.';
+                    addContinue('Назад', sceneLab);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна медицина 2+';
+                addContinue('Назад', sceneLab);
+            }
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneBridge() {
+    let extra = '';
+    if (state.flags.codeFound) extra = '<br><br><span class="info">📄 Код есть!</span>';
+    if (state.flags.signalBoost) extra += '<br><br><span class="success">📡 Усилитель сигнала работает!</span>';
+    
+    textEl.innerHTML = '<span class="title">📡 КАПИТАНСКИЙ МОСТИК</span><br><br>Маяк, связь, управление.' + extra;
+    
+    let btns = [
+        { label: '📡 Активировать маяк (нужен код)', action: function() {
+            if (state.flags.codeFound || hasItem('Записка с кодом')) {
+                if (!state.flags.beaconActivated) {
+                    state.flags.beaconActivated = true;
+                    textEl.innerHTML = '📡 Маяк активирован!<br><span class="success">Сигнал отправлен!</span>';
+                    addLog('Маяк активирован');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneBridge);
+                } else {
+                    textEl.innerHTML = 'Уже активирован.';
+                    addContinue('Назад', sceneBridge);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужен код! Ищите в лаборатории.';
+                addContinue('Назад', sceneBridge);
+            }
+        }},
+        { label: '📞 Восстановить связь (хар 2+)', action: function() {
+            if (state.skills.charisma >= 2) {
+                if (!state.flags.commsRestored) {
+                    state.flags.commsRestored = true;
+                    state.skills.charisma = Math.min(5, state.skills.charisma + 1);
+                    textEl.innerHTML = '📞 Связь восстановлена!<br><span class="success">Харизма +1</span>';
+                    addLog('Связь восстановлена');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneBridge);
+                } else {
+                    textEl.innerHTML = 'Уже восстановлена.';
+                    addContinue('Назад', sceneBridge);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна харизма 2+';
+                addContinue('Назад', sceneBridge);
+            }
+        }},
+        { label: '📡 Усилитель сигнала (инж 4+)', action: function() {
+            if (state.skills.engineering >= 4) {
+                if (!state.flags.signalBoost) {
+                    state.flags.signalBoost = true;
+                    textEl.innerHTML = '📡 Усилитель установлен!<br><span class="success">Сигнал мощный!</span>';
+                    addLog('Усилитель сигнала');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneBridge);
+                } else {
+                    textEl.innerHTML = 'Уже есть.';
+                    addContinue('Назад', sceneBridge);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 4+';
+                addContinue('Назад', sceneBridge);
+            }
+        }},
+        { label: '⚡ Восстановить питание (инж 2+)', action: function() {
+            if (state.skills.engineering >= 2) {
+                if (!state.flags.powerRestored) {
+                    state.flags.powerRestored = true;
+                    textEl.innerHTML = '⚡ Питание восстановлено!';
+                    addLog('Питание восстановлено');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneBridge);
+                } else {
+                    textEl.innerHTML = 'Уже есть.';
+                    addContinue('Назад', sceneBridge);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 2+';
+                addContinue('Назад', sceneBridge);
+            }
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneMed() {
+    textEl.innerHTML = '<span class="title">🏥 МЕДИЦИНСКИЙ ОТСЕК</span><br><br>Аптечки, оборудование, лечение.';
+    
+    let btns = [
+        { label: '🩹 Аптечка (+10 кислорода)', action: function() {
+            if (hasItem('Аптечка')) {
+                removeItem('Аптечка');
+                state.oxygen += 10;
+                textEl.innerHTML = '✅ Использовано!<br><span class="success">Кислород +10</span>';
+                addLog('Использована аптечка');
+                updateUI();
+                buttonsEl.innerHTML = '';
+                addContinue('Назад', sceneMed);
+            } else {
+                textEl.innerHTML = '❌ Нет аптечки.';
+                addContinue('Назад', sceneMed);
+            }
+        }},
+        { label: '💉 Укол (мед 2+)', action: function() {
+            if (state.skills.medicine >= 2) {
+                state.oxygen += 8;
+                textEl.innerHTML = '✅ Укол сделан!<br><span class="success">Кислород +8</span>';
+                addLog('Сделан укол');
+                updateUI();
+                buttonsEl.innerHTML = '';
+                addContinue('Назад', sceneMed);
+            } else {
+                textEl.innerHTML = '❌ Нужна медицина 2+';
+                addContinue('Назад', sceneMed);
+            }
+        }},
+        { label: '💧 Очиститель воды (мед 3+)', action: function() {
+            if (state.skills.medicine >= 3) {
+                if (!state.flags.waterPurifier) {
+                    state.flags.waterPurifier = true;
+                    textEl.innerHTML = '💧 Очиститель установлен!<br><span class="success">Вода тратится медленнее!</span>';
+                    addLog('Очиститель воды');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneMed);
+                } else {
+                    textEl.innerHTML = 'Уже есть.';
+                    addContinue('Назад', sceneMed);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна медицина 3+';
+                addContinue('Назад', sceneMed);
+            }
+        }},
+        { label: '📚 Изучить журнал (+1 мед)', action: function() {
+            state.skills.medicine = Math.min(5, state.skills.medicine + 1);
+            textEl.innerHTML = '📚 Изучено!<br><span class="success">Медицина +1</span>';
+            addLog('Изучен журнал: мед +1');
+            updateUI();
+            buttonsEl.innerHTML = '';
+            addContinue('Назад', sceneMed);
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneGarden() {
+    textEl.innerHTML = '<span class="title">🌱 САДОВЫЙ ОТСЕК</span><br><br>Можно выращивать еду!';
+    
+    let btns = [
+        { label: '🌱 Посадить огород (нужны семена)', action: function() {
+            if (hasItem('Семена')) {
+                if (!state.flags.gardenPlanted) {
+                    removeItem('Семена');
+                    state.flags.gardenPlanted = true;
+                    textEl.innerHTML = '🌱 Огород посажен!<br><span class="success">Теперь каждый день +10 еды!</span>';
+                    addLog('Посажен огород');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneGarden);
+                } else {
+                    textEl.innerHTML = 'Уже посажено.';
+                    addContinue('Назад', sceneGarden);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нет семян. Ищите в других отсеках.';
+                addContinue('Назад', sceneGarden);
+            }
+        }},
+        { label: '🌿 Собрать урожай (+20 еды)', action: function() {
+            if (state.flags.gardenPlanted) {
+                state.food = Math.min(100, state.food + 20);
+                textEl.innerHTML = '🌿 Урожай собран!<br><span class="success">Еда +20</span>';
+                addLog('Собран урожай');
+                updateUI();
+                buttonsEl.innerHTML = '';
+                addContinue('Назад', sceneGarden);
+            } else {
+                textEl.innerHTML = '❌ Сначала посадите огород.';
+                addContinue('Назад', sceneGarden);
+            }
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function sceneBuild() {
+    textEl.innerHTML = '<span class="title">🏗️ СТРОИТЕЛЬСТВО</span><br><br>Можно построить полезные вещи из найденных материалов.';
+    
+    let btns = [
+        { label: '🛸 Спасательная капсула (инж 4+, нужно 3 предмета)', action: function() {
+            if (state.skills.engineering >= 4) {
+                if (!state.flags.escapePodBuilt) {
+                    let items = state.inventory.filter(i => i === 'Инструменты' || i === 'Консервы' || i === 'Рация');
+                    if (items.length >= 3) {
+                        state.flags.escapePodBuilt = true;
+                        textEl.innerHTML = '🛸 Спасательная капсула построена!<br><span class="success">Теперь можно улететь!</span>';
+                        addLog('Построена спасательная капсула');
+                        updateUI();
+                        buttonsEl.innerHTML = '';
+                        addContinue('Назад', sceneBuild);
+                    } else {
+                        textEl.innerHTML = '❌ Нужно 3 предмета для постройки (Инструменты, Консервы, Рация).<br>У вас: ' + state.inventory.join(', ');
+                        addContinue('Назад', sceneBuild);
+                    }
+                } else {
+                    textEl.innerHTML = 'Уже построена.';
+                    addContinue('Назад', sceneBuild);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 4+ (сейчас ' + state.skills.engineering + ')';
+                addContinue('Назад', sceneBuild);
+            }
+        }},
+        { label: '🛡️ Защита от крыс (инж 2+)', action: function() {
+            if (state.skills.engineering >= 2) {
+                if (!state.flags.baseDefense) {
+                    state.flags.baseDefense = true;
+                    textEl.innerHTML = '🛡️ Защита установлена!<br><span class="success">Крысы больше не воруют еду!</span>';
+                    addLog('Установлена защита от крыс');
+                    updateUI();
+                    buttonsEl.innerHTML = '';
+                    addContinue('Назад', sceneBuild);
+                } else {
+                    textEl.innerHTML = 'Уже есть.';
+                    addContinue('Назад', sceneBuild);
+                }
+            } else {
+                textEl.innerHTML = '❌ Нужна инженерия 2+';
+                addContinue('Назад', sceneBuild);
+            }
+        }},
+        { label: '⬅ Назад', action: sceneStart }
+    ];
+    
+    showButtons(btns);
+    updateUI();
+}
+
+function showButtons(btns) {
+    buttonsEl.innerHTML = '';
+    btns.forEach(b => {
+        let btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.innerHTML = b.label;
+        btn.onclick = b.action;
+        buttonsEl.appendChild(btn);
+    });
+}
+
+function addContinue(label, action) {
+    let btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = label;
+    btn.onclick = action;
+    buttonsEl.appendChild(btn);
+}
+
+function restartGame() {
+    state = {
+        oxygen: 50,
+        gas: 0,
+        food: 100,
+        water: 100,
+        morale: 100,
+        day: 1,
+        skills: { engineering: 1, medicine: 1, charisma: 1 },
+        inventory: [],
+        flags: {
+            generatorFixed: false,
+            ventClosed: false,
+            leakFixed: false,
+            codeFound: false,
+            beaconActivated: false,
+            commsRestored: false,
+            powerRestored: false,
+            metSurvivor: false,
+            survivorJoined: false,
+            antidoteUsed: false,
+            gardenPlanted: false,
+            waterPurifier: false,
+            solarPanel: false,
+            signalBoost: false,
+            researchDone: 0,
+            baseDefense: false,
+            escapePodBuilt: false,
+            ratsKilled: 0,
+            achievements: []
+        },
+        gameOver: false,
+        turn: 0,
+        log: [],
+        eventCooldown: 0
+    };
+    restartBtn.style.display = 'none';
+    updateUI();
+    logEl.innerHTML = '';
+    addLog('🚀 Новая игра. Выживите как можно дольше!');
+    sceneStart();
+}
+
+restartBtn.onclick = restartGame;
+
+addLog('🚀 Станция «Олимп». Цель: выжить 30+ дней.');
+sceneStart();
+updateUI();
+</script>
+</body>
+</html>
